@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using BepInEx;
+﻿using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -9,12 +8,12 @@ namespace TellMeMobs;
 
 public enum MobLabelVisibility
 {
-	Invisible = 0,
-	MapVisible,
-	Visible
+    Invisible = 0,
+    MapVisible,
+    Visible
 }
 
-[BepInPlugin("McHorse.TellMeMobs", "TellMeMobs", "1.0.1")]
+[BepInPlugin("McHorse.TellMeMobs", "TellMeMobs", "1.1")]
 public class TellMeMobs : BaseUnityPlugin
 {
     internal static TellMeMobs Instance { get; private set; } = null!;
@@ -28,34 +27,9 @@ public class TellMeMobs : BaseUnityPlugin
 
     public static string GetMobInformation()
     {
-        Dictionary<string, int> messageMap = new Dictionary<string, int>();
-        EnemyParent[] allEnemies = FindObjectsOfType<EnemyParent>();
-
-        foreach (EnemyParent enemy in allEnemies)
-        {
-            string? key = enemy.enemyName;
-            int value = messageMap.GetValueOrDefault(key, 0);
-
-            messageMap[key] = value + 1;
-        }
-
-        List<string> messages = new List<string>();
-            
-        foreach (var pair in messageMap)
-        {
-            string pairKey = pair.Key.ToUpper();
-                
-            messages.Add(pair.Value == 1 ? pairKey : $"{pairKey}x{pair.Value}");
-        }
-
-        if (messages.Count > 0)
-        {
-            return string.Join(", ", messages);
-        }
-
-        return "";
+        return TellMeMobsUtils.JoinMobPlain(TellMeMobsUtils.CollectMobEntries());
     }
-    
+
     private void Awake()
     {
         Instance = this;
@@ -92,12 +66,12 @@ public class TellMeMobs : BaseUnityPlugin
         {
             _postedMessage = false;
             _wasntTyping = false;
-            
+
             return;
         }
-        
+
         if (_postedMessage || Time.timeSinceLevelLoad < 10f) return;
-        
+
         TruckScreenText truckScreenText = TruckScreenText.instance;
 
         if (truckScreenText)
