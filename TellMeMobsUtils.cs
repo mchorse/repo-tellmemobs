@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using UnityEngine;
 
@@ -7,40 +7,57 @@ namespace TellMeMobs;
 
 public static class TellMeMobsUtils
 {
-    /* Data collection */
-    
+    private static readonly Dictionary<string, (int Total, int Kills)> _map = new();
+    private static readonly List<MobEntry> _entries = new();
+
     public static List<MobEntry> CollectMobEntries()
     {
-        EnemyParent[] allEnemies = Object.FindObjectsOfType<EnemyParent>();
-        Dictionary<string, (int Total, int Kills)> map = new();
+        _map.Clear();
+        _entries.Clear();
 
-        foreach (EnemyParent enemy in allEnemies)
+        EnemyDirector director = EnemyDirector.instance;
+
+        if (director == null)
         {
+            return _entries;
+        }
+
+        List<EnemyParent> spawned = director.enemiesSpawned;
+
+        for (int i = 0; i < spawned.Count; i++)
+        {
+            EnemyParent enemy = spawned[i];
+
+            if (enemy == null)
+            {
+                continue;
+            }
+
             string key = enemy.enemyName;
-            (int total, int kills) = map.GetValueOrDefault(key, (0, 0));
-            
+            (int total, int kills) = _map.GetValueOrDefault(key, (0, 0));
+
             total += 1;
-            
+
             if (IsEnemyKilled(enemy))
             {
                 kills += 1;
             }
 
-            map[key] = (total, kills);
+            _map[key] = (total, kills);
         }
 
-        List<MobEntry> list = new List<MobEntry>(map.Count);
-
-        foreach (var pair in map.OrderBy(static p => p.Key, System.StringComparer.Ordinal))
+        foreach (var pair in _map)
         {
             string upper = pair.Key.ToUpper();
             int total = pair.Value.Total;
             string plain = total == 1 ? upper : $"{upper}x{total}";
-            
-            list.Add(new MobEntry(plain, pair.Value.Kills, total));
+
+            _entries.Add(new MobEntry(plain, pair.Value.Kills, total));
         }
 
-        return list;
+        _entries.Sort(static (a, b) => string.Compare(a.Label, b.Label, StringComparison.Ordinal));
+
+        return _entries;
     }
     
     private static bool IsEnemyKilled(EnemyParent enemy)
@@ -64,7 +81,19 @@ public static class TellMeMobsUtils
             return "";
         }
 
-        return string.Join(", ", entries.Select(static e => e.Label));
+        StringBuilder sb = new StringBuilder();
+
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (i > 0) 
+            {
+                sb.Append(", ");
+            }
+            
+            sb.Append(entries[i].Label);
+        }
+
+        return sb.ToString();
     }
 
     public static string JoinMobRich(IReadOnlyList<MobEntry> entries, int lineLength = 48)

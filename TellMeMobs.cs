@@ -13,7 +13,7 @@ public enum MobLabelVisibility
     Visible
 }
 
-[BepInPlugin("McHorse.TellMeMobs", "TellMeMobs", "1.1")]
+[BepInPlugin("McHorse.TellMeMobs", "TellMeMobs", "1.1.1")]
 public class TellMeMobs : BaseUnityPlugin
 {
     internal static TellMeMobs Instance { get; private set; } = null!;
