@@ -7,7 +7,7 @@ namespace TellMeMobs;
 
 public static class TellMeMobsUtils
 {
-    private static readonly Dictionary<string, (int Total, int Kills)> _map = new();
+    private static readonly Dictionary<string, (int Total, int Kills, int Despawned)> _map = new();
     private static readonly List<MobEntry> _entries = new();
 
     public static List<MobEntry> CollectMobEntries()
@@ -34,16 +34,21 @@ public static class TellMeMobsUtils
             }
 
             string key = enemy.enemyName;
-            (int total, int kills) = _map.GetValueOrDefault(key, (0, 0));
+            (int total, int kills, int despawned) = _map.GetValueOrDefault(key, (0, 0, 0));
 
             total += 1;
+            bool killed = IsEnemyKilled(enemy);
 
-            if (IsEnemyKilled(enemy))
+            if (killed)
             {
                 kills += 1;
             }
+            else if (!enemy.Spawned)
+            {
+                despawned += 1;
+            }
 
-            _map[key] = (total, kills);
+            _map[key] = (total, kills, despawned);
         }
 
         foreach (var pair in _map)
@@ -52,7 +57,7 @@ public static class TellMeMobsUtils
             int total = pair.Value.Total;
             string plain = total == 1 ? upper : $"{upper}x{total}";
 
-            _entries.Add(new MobEntry(plain, pair.Value.Kills, total));
+            _entries.Add(new MobEntry(plain, pair.Value.Kills, pair.Value.Despawned, total));
         }
 
         _entries.Sort(static (a, b) => string.Compare(a.Label, b.Label, StringComparison.Ordinal));
@@ -141,8 +146,10 @@ public static class TellMeMobsUtils
 
     private static string FormatMobEntryRich(MobEntry entry)
     {
-        float t = entry.Total > 0 ? (float) entry.Killed / entry.Total : 0f;
-        Color c = Color.Lerp(Color.white, Color.red, t);
+        float killT = entry.Total > 0 ? (float)entry.Killed / entry.Total : 0f;
+        float despawnT = entry.Total > 0 ? (float)entry.Despawned / entry.Total : 0f;
+        Color c = Color.Lerp(Color.white, Color.red, killT);
+        c = Color.Lerp(c, Color.yellow, despawnT);
         string hex = ColorUtility.ToHtmlStringRGB(c);
 
         return $"<color=#{hex}>{entry.Label}</color>";
@@ -153,12 +160,14 @@ public readonly struct MobEntry
 {
     public string Label { get; }
     public int Killed { get; }
+    public int Despawned { get; }
     public int Total { get; }
 
-    public MobEntry(string label, int killed, int total)
+    public MobEntry(string label, int killed, int despawned, int total)
     {
         Label = label;
         Killed = killed;
+        Despawned = despawned;
         Total = total;
     }
 }
